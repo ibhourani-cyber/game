@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🛸 المحقق الفضائي — اختبار IoT</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+
+  :root {
+    --bg: #0A0E1A;
+    --card: #111827;
+    --cyan: #00D4FF;
+    --orange: #FF6B35;
+    --purple: #A855F7;
+    --gold: #FFD700;
+    --green: #10B981;
+    --red: #EF4444;
+    --gray: #8892A4;
+    --white: #FFFFFF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Stars */
+  .stars {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle var(--dur, 3s) ease-in-out infinite var(--delay, 0s);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.3); }
+  }
+
+  /* Nebula blobs */
+  .nebula {
+    position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0;
+  }
+  .nebula-1 { width: 400px; height: 400px; background: rgba(168,85,247,0.12); top: -100px; left: -100px; animation: drift 8s ease-in-out infinite; }
+  .nebula-2 { width: 300px; height: 300px; background: rgba(0,212,255,0.08); bottom: -50px; right: -50px; animation: drift 10s ease-in-out infinite reverse; }
+  @keyframes drift { 0%,100%{transform:translate(0,0)} 50%{transform:translate(20px,15px)} }
+
+  /* ───── SCREENS ───── */
+  .screen { position: relative; z-index: 10; display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+
+  /* ───── INTRO SCREEN ───── */
+  .intro-logo {
+    font-size: 5rem;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(0,212,255,0.6));
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+
+  .intro-title {
+    font-size: 2.8rem; font-weight: 900;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-align: center; margin: 16px 0 8px;
+    animation: glow-text 2s ease-in-out infinite;
+  }
+  @keyframes glow-text { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.3)} }
+
+  .intro-sub { color: var(--gray); font-size: 1.1rem; text-align: center; margin-bottom: 10px; }
+  .intro-badge {
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(168,85,247,0.15));
+    border: 1px solid rgba(0,212,255,0.4);
+    border-radius: 50px; padding: 8px 24px;
+    font-size: 0.95rem; color: var(--cyan); margin-bottom: 30px;
+  }
+
+  .rules-box {
+    background: var(--card);
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 16px; padding: 20px 28px;
+    max-width: 500px; width: 100%; margin-bottom: 30px;
+  }
+  .rules-box h3 { color: var(--cyan); margin-bottom: 12px; font-size: 1.1rem; }
+  .rule-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #CBD5E1; font-size: 0.95rem; }
+
+  .start-btn {
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    border: none; border-radius: 50px; padding: 16px 50px;
+    font-family: 'Cairo', sans-serif; font-size: 1.3rem; font-weight: 700;
+    color: #0A0E1A; cursor: pointer;
+    box-shadow: 0 0 30px rgba(0,212,255,0.4);
+    transition: all 0.3s; position: relative; overflow: hidden;
+  }
+  .start-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .start-btn:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(0,212,255,0.6); }
+  .start-btn:hover::before { opacity: 1; }
+  .start-btn span { position: relative; z-index: 1; }
+
+  /* ───── QUESTION SCREEN ───── */
+  #quiz-screen { padding: 15px; }
+
+  .quiz-header {
+    width: 100%; max-width: 800px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .progress-track {
+    flex: 1; height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 10px; margin: 0 12px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    border-radius: 10px; transition: width 0.5s ease;
+  }
+
+  .q-counter { font-size: 0.9rem; color: var(--gray); white-space: nowrap; }
+  .score-badge {
+    background: rgba(255,215,0,0.15); border: 1px solid rgba(255,215,0,0.4);
+    border-radius: 20px; padding: 4px 14px;
+    font-size: 0.9rem; color: var(--gold); white-space: nowrap;
+  }
+
+  /* Timer */
+  .timer-wrap {
+    position: relative; width: 90px; height: 90px; margin: 0 auto 20px;
+  }
+  .timer-svg { transform: rotate(-90deg); }
+  .timer-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 6; }
+  .timer-arc {
+    fill: none; stroke-width: 6; stroke-linecap: round;
+    stroke-dasharray: 220; stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.5s;
+  }
+  .timer-num {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; font-weight: 900;
+  }
+
+  .question-card {
+    background: var(--card);
+    border: 2px solid rgba(0,212,255,0.3);
+    border-radius: 20px; padding: 24px 28px;
+    max-width: 800px; width: 100%;
+    box-shadow: 0 0 40px rgba(0,212,255,0.1);
+    margin-bottom: 20px;
+    position: relative; overflow: hidden;
+  }
+  .question-card::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 80px; height: 80px; border-radius: 0 0 0 80px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), transparent);
+  }
+
+  .q-icon { font-size: 2.5rem; margin-bottom: 10px; display: block; }
+  .q-num-tag {
+    display: inline-block; background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #0A0E1A; font-weight: 900; font-size: 0.85rem;
+    border-radius: 20px; padding: 3px 14px; margin-bottom: 12px;
+  }
+  .q-text {
+    font-size: 1.25rem; font-weight: 700; line-height: 1.7;
+    color: var(--white); direction: rtl;
+  }
+
+  .options-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; max-width: 800px; width: 100%;
+  }
+
+  .opt-btn {
+    background: var(--card);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 14px 18px;
+    font-family: 'Cairo', sans-serif; font-size: 1.0rem; font-weight: 600;
+    color: var(--white); cursor: pointer; text-align: right; direction: rtl;
+    transition: all 0.25s; position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .opt-letter {
+    min-width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; font-weight: 700; flex-shrink: 0;
+    transition: all 0.25s;
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--cyan);
+    background: rgba(0,212,255,0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,212,255,0.2);
+  }
+  .opt-btn:hover:not(:disabled) .opt-letter { background: var(--cyan); color: #0A0E1A; }
+
+  .opt-btn.correct {
+    border-color: var(--green) !important;
+    background: rgba(16,185,129,0.2) !important;
+    animation: pulse-correct 0.5s ease;
+  }
+  .opt-btn.correct .opt-letter { background: var(--green) !important; color: #fff !important; }
+  @keyframes pulse-correct { 0%{transform:scale(1)} 50%{transform:scale(1.03)} 100%{transform:scale(1)} }
+
+  .opt-btn.wrong {
+    border-color: var(--red) !important;
+    background: rgba(239,68,68,0.2) !important;
+    animation: shake 0.4s ease;
+  }
+  .opt-btn.wrong .opt-letter { background: var(--red) !important; color: #fff !important; }
+  @keyframes shake { 0%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} 100%{transform:translateX(0)} }
+
+  .opt-btn:disabled { cursor: default; }
+
+  /* Feedback overlay */
+  .feedback-bar {
+    max-width: 800px; width: 100%; border-radius: 12px;
+    padding: 14px 20px; margin-top: 10px; text-align: center;
+    font-size: 1.05rem; font-weight: 700; opacity: 0;
+    transition: opacity 0.3s; border: 2px solid transparent;
+  }
+  .feedback-bar.show { opacity: 1; }
+  .feedback-bar.correct-fb { background: rgba(16,185,129,0.2); border-color: var(--green); color: var(--green); }
+  .feedback-bar.wrong-fb { background: rgba(239,68,68,0.2); border-color: var(--red); color: var(--red); }
+
+  /* Question enter animation */
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(40px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .anim-slide { animation: slideIn 0.4s ease forwards; }
+
+  /* ───── RESULTS SCREEN ───── */
+  .results-wrap { max-width: 600px; width: 100%; text-align: center; }
+
+  .result-trophy { font-size: 6rem; animation: float 3s ease-in-out infinite; margin-bottom: 10px; }
+
+  .result-title { font-size: 2.2rem; font-weight: 900; margin-bottom: 6px; }
+  .result-sub { color: var(--gray); font-size: 1rem; margin-bottom: 24px; }
+
+  .score-circle-wrap { position: relative; width: 150px; height: 150px; margin: 0 auto 24px; }
+  .score-ring { transform: rotate(-90deg); }
+  .score-ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 10; }
+  .score-ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 408; transition: stroke-dashoffset 1.5s ease; }
+  .score-circle-num {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 2.5rem; font-weight: 900;
+  }
+  .score-circle-label { font-size: 0.75rem; color: var(--gray); }
+
+  .result-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px;
+  }
+  .r-card {
+    background: var(--card); border-radius: 12px; padding: 16px 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .r-card-val { font-size: 2rem; font-weight: 900; margin-bottom: 4px; }
+  .r-card-label { font-size: 0.8rem; color: var(--gray); }
+
+  .result-msg {
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(168,85,247,0.1));
+    border: 1px solid rgba(168,85,247,0.3);
+    border-radius: 14px; padding: 16px 20px;
+    font-size: 1.05rem; color: var(--white); margin-bottom: 24px; line-height: 1.6;
+  }
+
+  .retry-btn {
+    background: transparent;
+    border: 2px solid var(--cyan); border-radius: 50px; padding: 14px 40px;
+    font-family: 'Cairo', sans-serif; font-size: 1.1rem; font-weight: 700;
+    color: var(--cyan); cursor: pointer; transition: all 0.3s; margin: 6px;
+  }
+  .retry-btn:hover { background: rgba(0,212,255,0.15); transform: scale(1.03); }
+
+  /* Particles effect */
+  .particle {
+    position: fixed; pointer-events: none; z-index: 99;
+    border-radius: 50%; animation: particle-fall 1.2s ease-out forwards;
+  }
+  @keyframes particle-fall {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(80px) scale(0.3); }
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .q-text { font-size: 1.05rem; }
+    .intro-title { font-size: 2rem; }
+    .result-cards { grid-template-columns: repeat(3,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+
+<!-- ═══════════════ INTRO ═══════════════ -->
+<div class="screen active" id="intro-screen">
+  <div class="intro-logo">🛸</div>
+  <h1 class="intro-title">المحقق الفضائي</h1>
+  <p class="intro-sub">اختبر معلوماتك في تطبيقات إنترنت الأشياء</p>
+  <div class="intro-badge">📡 Satellite IoT — الدرس الرابع</div>
+
+  <div class="rules-box">
+    <h3>⚡ قواعد المهمة</h3>
+    <div class="rule-item">🕐 <span>30 ثانية لكل سؤال — الوقت ينقص!</span></div>
+    <div class="rule-item">🎯 <span>5 أسئلة تتدرج في الصعوبة</span></div>
+    <div class="rule-item">⭐ <span>نقاط إضافية للإجابة السريعة</span></div>
+    <div class="rule-item">🔥 <span>اقرأ كل خيار بعناية — المحقق لا يتسرع!</span></div>
+  </div>
+
+  <button class="start-btn" onclick="startQuiz()">
+    <span>🚀 ابدأ المهمة</span>
+  </button>
+</div>
+
+<!-- ═══════════════ QUIZ ═══════════════ -->
+<div class="screen" id="quiz-screen">
+  <!-- Header -->
+  <div class="quiz-header">
+    <div class="q-counter" id="q-counter">سؤال 1 / 5</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="score-badge">⭐ <span id="score-disp">0</span> نقطة</div>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-wrap">
+    <svg class="timer-svg" width="90" height="90" viewBox="0 0 90 90">
+      <circle class="timer-bg" cx="45" cy="45" r="35"/>
+      <circle class="timer-arc" id="timer-arc" cx="45" cy="45" r="35"/>
+    </svg>
+    <div class="timer-num" id="timer-num">30</div>
+  </div>
+
+  <!-- Question -->
+  <div class="question-card anim-slide" id="q-card">
+    <span class="q-icon" id="q-icon">🛰</span>
+    <div class="q-num-tag" id="q-tag">السؤال الأول</div>
+    <p class="q-text" id="q-text">نص السؤال هنا...</p>
+  </div>
+
+  <!-- Options -->
+  <div class="options-grid" id="options-grid"></div>
+
+  <!-- Feedback -->
+  <div class="feedback-bar" id="feedback-bar"></div>
+</div>
+
+<!-- ═══════════════ RESULTS ═══════════════ -->
+<div class="screen" id="result-screen">
+  <div class="results-wrap">
+    <div class="result-trophy" id="trophy">🏆</div>
+    <h2 class="result-title" id="result-title">عمل رائع!</h2>
+    <p class="result-sub" id="result-sub">لقد أكملت مهمتك كمحقق فضائي</p>
+
+    <div class="score-circle-wrap">
+      <svg class="score-ring" width="150" height="150" viewBox="0 0 150 150">
+        <circle class="score-ring-bg" cx="75" cy="75" r="65"/>
+        <circle class="score-ring-fill" id="score-ring-fill" cx="75" cy="75" r="65" stroke="var(--cyan)" stroke-dashoffset="408"/>
+      </svg>
+      <div class="score-circle-num">
+        <span id="final-score">0</span>
+        <span class="score-circle-label">نقطة</span>
+      </div>
+    </div>
+
+    <div class="result-cards">
+      <div class="r-card">
+        <div class="r-card-val" id="correct-count" style="color:var(--green)">0</div>
+        <div class="r-card-label">إجابات صحيحة</div>
+      </div>
+      <div class="r-card">
+        <div class="r-card-val" id="wrong-count" style="color:var(--red)">0</div>
+        <div class="r-card-label">إجابات خاطئة</div>
+      </div>
+      <div class="r-card">
+        <div class="r-card-val" id="accuracy-disp" style="color:var(--cyan)">0%</div>
+        <div class="r-card-label">الدقة</div>
+      </div>
+    </div>
+
+    <div class="result-msg" id="result-msg">أحسنت!</div>
+
+    <div>
+      <button class="retry-btn" onclick="startQuiz()">🔄 حاول مجدداً</button>
+      <button class="retry-btn" onclick="showIntro()" style="border-color:var(--purple);color:var(--purple)">🏠 الرئيسية</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════ DATA ════════════
+const QUESTIONS = [
+  {
+    icon: "🛰",
+    tag: "السؤال الأول — تعريف",
+    text: "ما المقصود بـ إنترنت الأشياء المُعتمد على الأقمار الصناعية (Satellite IoT)؟",
+    opts: [
+      "التكامل بين شبكات الأقمار الصناعية وأجهزة إنترنت الأشياء لتبادل البيانات عالمياً",
+      "شبكة إنترنت تعمل عبر كابلات بحرية عميقة",
+      "نظام ذكاء اصطناعي يُحلّل بيانات الفضاء الخارجي",
+      "أجهزة لوحية مُتصلة بالإنترنت عبر البلوتوث"
+    ],
+    correct: 0,
+    explanation: "✅ صحيح! Satellite IoT هو دمج شبكات الأقمار الصناعية مع أجهزة IoT لتوفير اتصال عالمي حتى في المناطق النائية."
+  },
+  {
+    icon: "📡",
+    tag: "السؤال الثاني — مكوّنات",
+    text: "ما الدور الرئيسي للمحطة الأرضية (Satellite Gateway) في شبكة Satellite IoT؟",
+    opts: [
+      "توليد الطاقة الشمسية للأقمار الصناعية",
+      "تلقّي إشارات القمر الصناعي وتحويلها إلى الشبكة الأرضية",
+      "تصنيع أجهزة IoT وإرسالها للفضاء",
+      "مراقبة الطقس والظروف الجوية"
+    ],
+    correct: 1,
+    explanation: "✅ ممتاز! المحطة الأرضية تستقبل إشارات القمر وتوجّهها إلى الخوادم والشبكات الأرضية."
+  },
+  {
+    icon: "🌍",
+    tag: "السؤال الثالث — مزايا",
+    text: "ما الميزة الأساسية لشبكات إنترنت الأشياء عبر الأقمار الصناعية مقارنةً بالشبكات الأرضية التقليدية؟",
+    opts: [
+      "السرعة العالية جداً في نقل البيانات",
+      "انخفاض التكلفة في المناطق الحضرية",
+      "التغطية الجغرافية الواسعة تشمل المناطق النائية والمحيطات",
+      "عدم الحاجة إلى أي طاقة كهربائية"
+    ],
+    correct: 2,
+    explanation: "✅ رائع! التغطية الجغرافية الواسعة هي الميزة الأبرز — حتى الصحاري والمحيطات مُغطاة!"
+  },
+  {
+    icon: "⚠️",
+    tag: "السؤال الرابع — تحدّيات",
+    text: "ما التحدّي الأبرز الذي تُواجهه تطبيقات التحكّم الآني (Real-time) عند استخدام الأقمار الصناعية ذات المدار الجيوثابت (GEO)؟",
+    opts: [
+      "ارتفاع استهلاك الطاقة بشكل طفيف",
+      "زمن الوصول المرتفع (Latency) بسبب المسافات الشاسعة",
+      "صعوبة اتصال الأجهزة بالأقمار",
+      "قلة عدد الأقمار المتاحة"
+    ],
+    correct: 1,
+    explanation: "✅ دقيق! الـ Latency المرتفع في GEO يُعيق التطبيقات الحيوية التي تتطلب استجابة فورية."
+  },
+  {
+    icon: "🎓",
+    tag: "السؤال الخامس — تطبيقات",
+    text: "أي من الخيارات التالية يُمثّل تطبيقاً مباشراً لشبكات Satellite IoT في مجال التعليم؟",
+    opts: [
+      "بث دروس مرئية لطلاب في مناطق نائية لا تصلها الشبكة الأرضية",
+      "بيع الكتب الإلكترونية عبر الإنترنت",
+      "طباعة شهادات إلكترونية للطلاب",
+      "تصميم مناهج دراسية رقمية محلياً"
+    ],
+    correct: 0,
+    explanation: "✅ ممتاز! بث التعليم للمناطق المعزولة هو التطبيق المباشر الذي يجمع بين Satellite IoT والتعليم."
+  }
+];
+
+// ════════════ STATE ════════════
+let currentQ = 0, score = 0, correctCount = 0, timerInterval = null, timeLeft = 30;
+const TIMER_TOTAL = 30;
+const CIRCUMFERENCE = 2 * Math.PI * 35; // 220
+
+// ════════════ STARS ════════════
+function createStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 3 + 1;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%; left:${Math.random()*100}%;
+      --dur:${2+Math.random()*4}s; --delay:${Math.random()*5}s;
+    `;
+    container.appendChild(s);
+  }
+}
+
+// ════════════ SCREENS ════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showIntro() { showScreen('intro-screen'); }
+
+// ════════════ QUIZ LOGIC ════════════
+function startQuiz() {
+  currentQ = 0; score = 0; correctCount = 0;
+  document.getElementById('score-disp').textContent = '0';
+  showScreen('quiz-screen');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = QUESTIONS[currentQ];
+  const card = document.getElementById('q-card');
+  card.classList.remove('anim-slide');
+  void card.offsetWidth; // reflow
+  card.classList.add('anim-slide');
+
+  document.getElementById('q-icon').textContent = q.icon;
+  document.getElementById('q-tag').textContent = q.tag;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-counter').textContent = `سؤال ${currentQ+1} / ${QUESTIONS.length}`;
+  document.getElementById('progress-fill').style.width = `${(currentQ/QUESTIONS.length)*100}%`;
+
+  const letters = ['أ','ب','ج','د'];
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i, q.correct, q.explanation);
+    grid.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback-bar');
+  fb.className = 'feedback-bar'; fb.textContent = '';
+
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = TIMER_TOTAL;
+  updateTimerDisplay();
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      timeUp();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const arc = document.getElementById('timer-arc');
+  const num = document.getElementById('timer-num');
+  const ratio = timeLeft / TIMER_TOTAL;
+  const offset = CIRCUMFERENCE * (1 - ratio);
+  arc.style.strokeDashoffset = offset;
+
+  const color = timeLeft > 15 ? '#00D4FF' : timeLeft > 7 ? '#FFD700' : '#EF4444';
+  arc.style.stroke = color;
+  num.style.color = color;
+  num.textContent = timeLeft;
+}
+
+function timeUp() {
+  const fb = document.getElementById('feedback-bar');
+  fb.textContent = '⏰ انتهى الوقت! الإجابة الصحيحة مُحدَّدة بالأخضر.';
+  fb.className = 'feedback-bar wrong-fb show';
+  disableButtons();
+  highlightCorrect(QUESTIONS[currentQ].correct);
+  setTimeout(nextQuestion, 2000);
+}
+
+function selectAnswer(idx, correct, explanation) {
+  clearInterval(timerInterval);
+  disableButtons();
+
+  const btns = document.querySelectorAll('.opt-btn');
+  const bonus = Math.floor((timeLeft / TIMER_TOTAL) * 50);
+
+  if (idx === correct) {
+    btns[idx].classList.add('correct');
+    const pts = 100 + bonus;
+    score += pts;
+    correctCount++;
+    document.getElementById('score-disp').textContent = score;
+    showFeedback(explanation, true);
+    spawnParticles();
+  } else {
+    btns[idx].classList.add('wrong');
+    highlightCorrect(correct);
+    showFeedback('❌ خطأ! ' + explanation.replace('✅',''), false);
+  }
+
+  setTimeout(nextQuestion, 2200);
+}
+
+function highlightCorrect(idx) {
+  document.querySelectorAll('.opt-btn')[idx].classList.add('correct');
+}
+
+function disableButtons() {
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+}
+
+function showFeedback(msg, ok) {
+  const fb = document.getElementById('feedback-bar');
+  fb.textContent = msg;
+  fb.className = `feedback-bar ${ok ? 'correct-fb' : 'wrong-fb'} show`;
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+// ════════════ RESULTS ════════════
+function showResults() {
+  showScreen('result-screen');
+  const total = QUESTIONS.length;
+  const wrong = total - correctCount;
+  const pct = Math.round((correctCount / total) * 100);
+
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('wrong-count').textContent = wrong;
+  document.getElementById('accuracy-disp').textContent = pct + '%';
+
+  // Animate ring
+  const ring = document.getElementById('score-ring-fill');
+  const maxDash = 408;
+  setTimeout(() => {
+    ring.style.strokeDashoffset = maxDash * (1 - pct/100);
+    if (pct >= 80) ring.style.stroke = 'var(--green)';
+    else if (pct >= 60) ring.style.stroke = 'var(--gold)';
+    else ring.style.stroke = 'var(--red)';
+  }, 100);
+
+  // Trophy & message
+  let trophy, title, msg;
+  if (correctCount === 5) {
+    trophy = '🥇'; title = 'محقق فضائي من الدرجة الأولى!';
+    msg = '🌟 مذهل! أجبت على جميع الأسئلة بشكل صحيح. أنت خبير حقيقي في Satellite IoT!';
+  } else if (correctCount >= 4) {
+    trophy = '🏆'; title = 'أداء رائع جداً!';
+    msg = '👏 ممتاز! فهمك للموضوع عميق جداً، راجع السؤال الذي أخطأت فيه.';
+  } else if (correctCount >= 3) {
+    trophy = '🥈'; title = 'جيد جداً!';
+    msg = '💡 كنت قريباً من الكمال! أعد قراءة مكوّنات الشبكة وتحدّياتها.';
+  } else {
+    trophy = '🚀'; title = 'استمر في التعلّم!';
+    msg = '📚 راجع درس تطبيقات IoT من البداية، المحقق يتدرب باستمرار!';
+  }
+
+  document.getElementById('trophy').textContent = trophy;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-sub').textContent = `حصلت على ${score} نقطة من أصل ${QUESTIONS.length * 150}`;
+}
+
+// ════════════ PARTICLES ════════════
+function spawnParticles() {
+  const colors = ['#00D4FF','#FFD700','#A855F7','#10B981','#FF6B35'];
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 6 + Math.random() * 8;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      top:${20+Math.random()*60}%; left:${10+Math.random()*80}%;
+      animation-delay:${Math.random()*0.3}s;
+    `;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1500);
+  }
+}
+
+// ════════════ INIT ════════════
+createStars();
+</script>
+</body>
+</html>
